@@ -2,6 +2,8 @@ import { startOfDay, startOfWeek, startOfMonth } from "date-fns";
 import { SessionSummary, BurnRateData } from "../types/analytics";
 import { WEEK_STARTS_ON } from "../config";
 
+const MIN_ACTIVE_MS = 60_000; // 1 minute — minimum for meaningful hourly rate
+
 export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
   const now = new Date();
   const todayStart = startOfDay(now).getTime();
@@ -19,13 +21,18 @@ export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
   const distinctDaySet = new Set<string>();
 
   for (const session of sessions) {
+    if (!session.startTime) continue;
+    // session.startTime is always a full ISO timestamp from toISOString() — native Date is correct and faster
     const sessionStart = new Date(session.startTime).getTime();
     if (isNaN(sessionStart)) continue;
 
-    // Accumulate for rate calculation (all-time data for a stable average)
-    totalActiveDurationMs += session.activeDurationMs;
+    // Guard against negative or non-finite activeDurationMs — skip both cost and time for consistency
+    const duration = session.activeDurationMs;
+    if (!Number.isFinite(duration) || duration <= 0) continue;
+
+    totalActiveDurationMs += duration;
     totalCostForRate += session.estimatedCost;
-    if (session.startTime) distinctDaySet.add(session.startTime.slice(0, 10));
+    distinctDaySet.add(session.startTime.slice(0, 10));
 
     if (sessionStart >= todayStart) {
       todayCost += session.estimatedCost;
@@ -42,9 +49,8 @@ export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
   }
 
   // $/hr based on total active time vs total cost
-  // Guard against near-zero durations that would produce wildly inflated rates
   const activeHours = totalActiveDurationMs / (1000 * 60 * 60);
-  const hourlyRate = activeHours > 0.01 ? totalCostForRate / activeHours : 0;
+  const hourlyRate = totalActiveDurationMs >= MIN_ACTIVE_MS ? totalCostForRate / activeHours : 0;
 
   // dailyRate: actual cost per calendar day (not hourlyRate * 24)
   const dailyRate = distinctDaySet.size > 0 ? totalCostForRate / distinctDaySet.size : 0;

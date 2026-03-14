@@ -15,7 +15,7 @@ import { extractErrors, ErrorAnalysis } from "./error-analyzer";
 import { calculateBurnRate } from "./burn-rate";
 import { getModelPricing } from "../config";
 import { computeCacheEfficiency } from "../format";
-import { mergeCountMap } from "../utils";
+import { mergeCountMap, compareISODate } from "../utils";
 
 // ---------------------------------------------------------------------------
 // Manifest cache (Fix 1: TTL-based instead of directory mtime)
@@ -82,20 +82,20 @@ function isWithinDateRange(
   return true;
 }
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 function computeDateBoundaries(
   dateFrom: string | undefined,
   dateTo: string | undefined
 ): { fromMs: number | undefined; toMs: number | undefined } {
   let fromMs: number | undefined;
-  if (dateFrom) {
-    const v = new Date(dateFrom).getTime();
+  if (dateFrom && DATE_ONLY_RE.test(dateFrom)) {
+    const v = new Date(dateFrom + "T00:00:00Z").getTime();
     fromMs = isNaN(v) ? undefined : v;
   }
   let toMs: number | undefined;
-  if (dateTo) {
-    const endOfDay = new Date(dateTo);
-    endOfDay.setHours(23, 59, 59, 999);
-    const v = endOfDay.getTime();
+  if (dateTo && DATE_ONLY_RE.test(dateTo)) {
+    const v = new Date(dateTo + "T23:59:59.999Z").getTime();
     toMs = isNaN(v) ? undefined : v;
   }
   return { fromMs, toMs };
@@ -256,7 +256,7 @@ export async function getOverview(filters?: FilterOptions): Promise<DashboardOve
         pricing = getModelPricing(model);
         pricingCache.set(model, pricing);
       }
-      estimatedCacheSavings += (usage.cacheReadTokens / 1_000_000) * (pricing.input - pricing.cacheRead);
+      estimatedCacheSavings += usage.cacheReadTokens * (pricing.input - pricing.cacheRead) / 1_000_000;
     }
 
     // Tool / skill / mcp aggregation (keep tools and mcpTools separate)
@@ -347,11 +347,9 @@ export async function getOverview(filters?: FilterOptions): Promise<DashboardOve
 export async function getSessions(filters?: FilterOptions): Promise<SessionSummary[]> {
   const sessions = await loadFilteredSessions(filters);
   // ISO 8601 UTC strings sort correctly with lexicographic comparison
-  return sessions.sort((a, b) => {
-    const at = a.startTime || "";
-    const bt = b.startTime || "";
-    return bt < at ? -1 : bt > at ? 1 : 0;
-  });
+  return sessions.sort((a, b) =>
+    compareISODate(b.startTime || "", a.startTime || "")
+  );
 }
 
 export async function getTimeline(

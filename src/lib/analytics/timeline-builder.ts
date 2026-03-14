@@ -1,6 +1,7 @@
 import { format, startOfWeek, parseISO } from "date-fns";
 import { SessionSummary, TimelineDataPoint } from "../types/analytics";
 import { WEEK_STARTS_ON } from "../config";
+import { compareISODate } from "../utils";
 
 export type TimeGranularity = "daily" | "weekly" | "monthly";
 
@@ -56,6 +57,6 @@ export function buildTimeline(
   }
 
   return Array.from(buckets.values()).sort((a, b) =>
-    a.date.localeCompare(b.date)
+    compareISODate(a.date, b.date)
   );
 }

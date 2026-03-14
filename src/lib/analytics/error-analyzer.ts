@@ -7,6 +7,7 @@ export type ErrorType =
   | "rate_limit"
   | "overloaded"
   | "api_error"
+  | "network_error"
   | "hook_blocked"
   | "tool_failed";
 
@@ -17,6 +18,7 @@ export const ERROR_TYPE_LABELS: Record<ErrorType, string> = {
   rate_limit: "Rate Limited",
   overloaded: "Overloaded",
   api_error: "API Error",
+  network_error: "Network Error",
   hook_blocked: "Hook Blocked",
   tool_failed: "Tool Failed",
 };
@@ -82,15 +84,25 @@ export function classifyError(content: unknown): ErrorType {
 
   if (text.includes("overloaded") || text.includes("529")) return "overloaded";
 
+  if (text.includes("api_error") || text.includes("api error"))
+    return "api_error";
+
   if (
     text.includes("econnreset") ||
     text.includes("econnrefused") ||
-    text.includes("api_error") ||
-    text.includes("api error")
+    text.includes("enotfound") ||
+    text.includes("fetch failed") ||
+    text.includes("network error")
   )
-    return "api_error";
+    return "network_error";
 
-  if (text.includes("hook error") || text.includes("hook:"))
+  if (
+    text.includes("hook error") ||
+    text.includes("hook blocked") ||
+    text.includes("blocked by hook") ||
+    text.includes("hook execution") ||
+    text.includes("hook script")
+  )
     return "hook_blocked";
 
   return "tool_failed";

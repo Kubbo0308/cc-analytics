@@ -112,7 +112,7 @@ export async function parseSession(
         const subtype = record["subtype"];
         if (subtype === "turn_duration") {
           const durationMs = record["durationMs"];
-          if (typeof durationMs === "number") {
+          if (typeof durationMs === "number" && durationMs > 0) {
             activeDurationMs += durationMs;
           }
         }
