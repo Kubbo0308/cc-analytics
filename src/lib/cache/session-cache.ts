@@ -1,11 +1,11 @@
 import { SessionSummary } from "../types/analytics";
+import { MAX_CACHE_SIZE } from "../config";
 
 interface CacheEntry {
   summary: SessionSummary;
   mtime: number;
 }
 
-const MAX_CACHE_SIZE = 500;
 const cache = new Map<string, CacheEntry>();
 
 export function getCachedSession(sessionId: string, mtime: number): SessionSummary | null {

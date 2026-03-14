@@ -1,4 +1,4 @@
-import { format, startOfWeek, parseISO } from "date-fns";
+import { parseISO } from "date-fns";
 import { SessionSummary, TimelineDataPoint } from "../types/analytics";
 import { WEEK_STARTS_ON } from "../config";
 import { compareISODate } from "../utils";
@@ -10,14 +10,23 @@ export function isTimeGranularity(v: string): v is TimeGranularity {
   return (GRANULARITIES as string[]).includes(v);
 }
 
+function utcStartOfWeek(date: Date, weekStartsOn: number): string {
+  const dow = date.getUTCDay();
+  // weekStartsOn: 0=Sun, 1=Mon. Compute days to subtract to reach week start.
+  const diff = (dow - weekStartsOn + 7) % 7;
+  const d = new Date(date.getTime());
+  d.setUTCDate(d.getUTCDate() - diff);
+  return d.toISOString().slice(0, 10);
+}
+
 function bucketKey(date: Date, granularity: TimeGranularity): string {
   switch (granularity) {
     case "daily":
-      return format(date, "yyyy-MM-dd");
+      return date.toISOString().slice(0, 10);
     case "weekly":
-      return format(startOfWeek(date, { weekStartsOn: WEEK_STARTS_ON }), "yyyy-MM-dd");
+      return utcStartOfWeek(date, WEEK_STARTS_ON);
     case "monthly":
-      return format(date, "yyyy-MM");
+      return date.toISOString().slice(0, 7);
   }
 }
 

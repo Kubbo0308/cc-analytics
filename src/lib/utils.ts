@@ -10,6 +10,18 @@ export function compareISODate(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** Offset an ISO date string (yyyy-MM-dd) by N days in UTC. */
+export function offsetDayUTC(isoDate: string, delta: number): string {
+  const d = new Date(isoDate + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + delta);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Get today's date as a yyyy-MM-dd string in UTC. */
+export function todayUTC(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 /** Merge counts from a Record into a Map accumulator. */
 export function mergeCountMap(
   target: Map<string, number>,

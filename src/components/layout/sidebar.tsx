@@ -110,7 +110,7 @@ export function Sidebar() {
       {/* Mobile drawer */}
       <aside
         role="dialog"
-        aria-modal={mobileOpen}
+        aria-modal={mobileOpen ? "true" : undefined}
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex h-screen w-56 flex-col border-r border-zinc-800 bg-zinc-950 transition-transform duration-200 sm:hidden",
           mobileOpen ? "translate-x-0" : "-translate-x-full"

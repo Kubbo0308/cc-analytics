@@ -98,4 +98,5 @@ export interface BurnRateData {
   todaySessions: number;
   weekCost: number;
   monthCost: number;
+  projectedMonthlyCost: number;
 }

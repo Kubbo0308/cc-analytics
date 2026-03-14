@@ -13,9 +13,9 @@ import {
 import { SessionManifest } from "../parser/session-scanner";
 import { extractErrors, ErrorAnalysis } from "./error-analyzer";
 import { calculateBurnRate } from "./burn-rate";
-import { getModelPricing } from "../config";
+import { getModelPricing, MANIFEST_CACHE_TTL_MS, TOP_N } from "../config";
 import { computeCacheEfficiency } from "../format";
-import { mergeCountMap, compareISODate } from "../utils";
+import { mergeCountMap, compareISODate, offsetDayUTC, todayUTC } from "../utils";
 
 // ---------------------------------------------------------------------------
 // Manifest cache (Fix 1: TTL-based instead of directory mtime)
@@ -23,7 +23,6 @@ import { mergeCountMap, compareISODate } from "../utils";
 
 let manifestCache: { timestamp: number; manifests: SessionManifest[] } | null = null;
 let manifestInflight: Promise<SessionManifest[]> | null = null;
-const MANIFEST_CACHE_TTL_MS = 30_000; // 30 seconds
 
 async function getCachedManifests(): Promise<SessionManifest[]> {
   const now = Date.now();
@@ -105,7 +104,6 @@ function computeDateBoundaries(
 // Aggregation helpers
 // ---------------------------------------------------------------------------
 
-const TOP_N = 10;
 
 
 // ---------------------------------------------------------------------------
@@ -175,16 +173,10 @@ async function _loadFilteredSessions(filters?: FilterOptions): Promise<SessionSu
 // Public API
 // ---------------------------------------------------------------------------
 
-function offsetDayUTC(isoDate: string, delta: number): string {
-  const d = new Date(isoDate + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + delta);
-  return d.toISOString().slice(0, 10);
-}
-
 function calculateStreak(sessionsPerDay: Record<string, number>): number {
-  const todayUTC = new Date().toISOString().slice(0, 10);
+  const today = todayUTC();
   // If no sessions today, start counting from yesterday to preserve active streaks
-  let day = sessionsPerDay[todayUTC] ? todayUTC : offsetDayUTC(todayUTC, -1);
+  let day = sessionsPerDay[today] ? today : offsetDayUTC(today, -1);
   let streak = 0;
   while (sessionsPerDay[day]) {
     streak += 1;

@@ -113,7 +113,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
       </div>
 
       {/* Burn rate stat cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
           title="Burn Rate"
           value={`${formatCost(burnRate.hourlyRate)}/hr`}
@@ -125,6 +125,12 @@ export default async function OverviewPage({ searchParams }: PageProps) {
           value={formatCost(burnRate.todayCost)}
           description={`${burnRate.todaySessions} session${burnRate.todaySessions !== 1 ? "s" : ""} today · This week: ${formatCost(burnRate.weekCost)}`}
           icon={<CalendarDays className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Projected Monthly"
+          value={formatCost(burnRate.projectedMonthlyCost)}
+          description={`Based on ${formatCost(burnRate.monthCost)} spent this month`}
+          icon={<TrendingUp className="h-4 w-4" />}
         />
       </div>
 

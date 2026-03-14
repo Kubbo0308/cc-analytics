@@ -26,7 +26,7 @@ export function ExportButton({ filters }: ExportButtonProps) {
       onClick={handleExport}
       className="text-zinc-400 border-zinc-700 hover:bg-zinc-800"
     >
-      <Download className="h-4 w-4 mr-2" />
+      <Download className="h-4 w-4 mr-2" aria-hidden="true" />
       Export CSV
     </Button>
   );

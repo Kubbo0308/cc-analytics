@@ -1,4 +1,4 @@
-import { startOfDay, startOfWeek, startOfMonth } from "date-fns";
+import { startOfDay, startOfWeek, startOfMonth, getDaysInMonth } from "date-fns";
 import { SessionSummary, BurnRateData } from "../types/analytics";
 import { WEEK_STARTS_ON } from "../config";
 
@@ -55,6 +55,11 @@ export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
   // dailyRate: actual cost per calendar day (not hourlyRate * 24)
   const dailyRate = distinctDaySet.size > 0 ? totalCostForRate / distinctDaySet.size : 0;
 
+  // projectedMonthlyCost: extrapolate current month's spending to end of month
+  const daysElapsed = Math.max(1, (now.getTime() - monthStart) / (1000 * 60 * 60 * 24));
+  const daysInMonth = getDaysInMonth(now);
+  const projectedMonthlyCost = (monthCost / daysElapsed) * daysInMonth;
+
   return {
     hourlyRate,
     dailyRate,
@@ -62,5 +67,6 @@ export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
     todaySessions,
     weekCost,
     monthCost,
+    projectedMonthlyCost,
   };
 }

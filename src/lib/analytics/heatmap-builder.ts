@@ -1,6 +1,6 @@
-import { format, subDays, parseISO, getDay, startOfDay } from "date-fns";
 import { SessionSummary } from "../types/analytics";
 import { formatMonthLabel } from "../format";
+import { offsetDayUTC, todayUTC } from "../utils";
 
 export interface HeatmapCell {
   date: string;      // "yyyy-MM-dd"
@@ -20,17 +20,16 @@ export interface HeatmapData {
 }
 
 export function buildHeatmap(sessions: SessionSummary[], days = 365): HeatmapData {
-  const today = startOfDay(new Date());
+  const todayStr = todayUTC();
 
   // Build lookup: date string -> aggregated data
   const dateMap = new Map<string, { sessions: number; tokens: number; cost: number }>();
 
   for (const session of sessions) {
     if (!session.startTime) continue;
-    const parsed = parseISO(session.startTime);
-    if (isNaN(parsed.getTime())) continue;
-
-    const dateKey = format(parsed, "yyyy-MM-dd");
+    // session.startTime is always a full ISO UTC timestamp — slice directly for date key
+    const dateKey = session.startTime.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) continue;
     const existing = dateMap.get(dateKey);
     if (existing) {
       existing.sessions += 1;
@@ -45,57 +44,39 @@ export function buildHeatmap(sessions: SessionSummary[], days = 365): HeatmapDat
     }
   }
 
-  // Build ordered list of the last N days starting from Sunday before the start date
-  // so week columns align cleanly (same approach as GitHub)
-  const startDate = subDays(today, days - 1);
+  // Build cells for the last N days, computing dayOfWeek arithmetically
+  const startDow = new Date(offsetDayUTC(todayStr, -(days - 1)) + "T00:00:00Z").getUTCDay();
 
-  // Collect all date entries ordered chronologically
-  const orderedDates: Array<{ dateStr: string; date: Date }> = [];
-  for (let i = 0; i < days; i++) {
-    const d = subDays(today, days - 1 - i);
-    orderedDates.push({ dateStr: format(d, "yyyy-MM-dd"), date: d });
-  }
-
-  // Determine max sessions across all days for ratio-based intensity
+  // Single pass: build cells and find maxSessions
   let maxSessions = 0;
-  for (const { dateStr } of orderedDates) {
-    const s = dateMap.get(dateStr)?.sessions ?? 0;
-    if (s > maxSessions) maxSessions = s;
-  }
+  const cells: HeatmapCell[] = [];
 
-  function toIntensity(count: number): number {
-    if (count === 0 || maxSessions === 0) return 0;
-    const ratio = count / maxSessions;
-    if (ratio <= 0.25) return 1;
-    if (ratio <= 0.5) return 2;
-    if (ratio <= 0.75) return 3;
-    return 4;
-  }
-
-  // Assign week indices: week 0 starts with the first day's column
-  // We want full week columns so offset by the day-of-week of startDate
-  const startDow = getDay(startDate); // 0=Sun
-
-  const cells: HeatmapCell[] = orderedDates.map(({ dateStr, date }, i) => {
+  for (let i = 0; i < days; i++) {
+    const dateStr = offsetDayUTC(todayStr, -(days - 1 - i));
     const data = dateMap.get(dateStr);
     const sessions = data?.sessions ?? 0;
-    const tokens = data?.tokens ?? 0;
-    const cost = data?.cost ?? 0;
+    if (sessions > maxSessions) maxSessions = sessions;
 
-    const dayOfWeek = getDay(date);
-    // Position in the grid: shift by startDow so week columns align to Sunday rows
+    const dayOfWeek = (startDow + i) % 7;
     const weekIndex = Math.floor((i + startDow) / 7);
 
-    return {
+    cells.push({
       date: dateStr,
       dayOfWeek,
       weekIndex,
       sessions,
-      tokens,
-      cost,
-      intensity: toIntensity(sessions),
-    };
-  });
+      tokens: data?.tokens ?? 0,
+      cost: data?.cost ?? 0,
+      intensity: 0, // computed in second pass after maxSessions is known
+    });
+  }
+
+  // Second pass: assign intensity levels now that maxSessions is known
+  for (const cell of cells) {
+    if (cell.sessions === 0 || maxSessions === 0) continue;
+    const ratio = cell.sessions / maxSessions;
+    cell.intensity = ratio <= 0.25 ? 1 : ratio <= 0.5 ? 2 : ratio <= 0.75 ? 3 : 4;
+  }
 
   // Build month labels: track the first weekIndex each month appears in
   const monthsSeen = new Map<string, number>();

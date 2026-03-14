@@ -24,6 +24,7 @@ export default function Error({
               : "An unexpected error occurred while loading data."}
           </p>
           <button
+            type="button"
             onClick={reset}
             className="px-4 py-2 text-sm font-medium rounded-md bg-zinc-800 text-zinc-100 hover:bg-zinc-700 transition-colors"
           >

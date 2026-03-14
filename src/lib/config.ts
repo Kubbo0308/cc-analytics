@@ -65,6 +65,10 @@ export function getClaudeProjectsDir(): string {
 /** Standardized week start: 1 = Monday (ISO 8601). Used by burn-rate, timeline, and heatmap. */
 export const WEEK_STARTS_ON = 1 as const;
 
+export const MAX_CACHE_SIZE = 500;
+export const MANIFEST_CACHE_TTL_MS = 30_000;
+export const TOP_N = 10;
+
 export function getModelDisplayName(model: string): string {
   if (model.includes("opus")) return "Opus";
   if (model.includes("sonnet")) return "Sonnet";

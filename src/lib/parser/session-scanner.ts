@@ -21,6 +21,11 @@ function deriveProjectPath(dirName: string): string {
   return dirName.startsWith("-") ? dirName.substring(1) : dirName;
 }
 
+const COMMON_PARENTS = new Set([
+  "development", "dev", "Projects", "Desktop", "Documents",
+  "work", "src", "repos",
+]);
+
 function deriveProjectName(dirName: string): string {
   // The directory name is the full path with / replaced by -
   // e.g., "-Users-takesupasankyu-development-koeura"
@@ -30,12 +35,7 @@ function deriveProjectName(dirName: string): string {
   if (segments.length >= 2) {
     const last = segments[segments.length - 1];
     const secondLast = segments[segments.length - 2];
-    // If second-to-last is a common parent directory, just use the last segment
-    const commonParents = new Set([
-      "development", "dev", "Projects", "Desktop", "Documents",
-      "work", "src", "repos",
-    ]);
-    if (commonParents.has(secondLast)) {
+    if (COMMON_PARENTS.has(secondLast)) {
       return last;
     }
     return `${secondLast}/${last}`;
