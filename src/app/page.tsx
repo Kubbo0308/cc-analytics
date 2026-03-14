@@ -1,65 +1,209 @@
-import Image from "next/image";
+import { fetchOverview, fetchTimeline, fetchHeatmap, fetchBurnRate, fetchFilterOptions } from "@/app/actions/analytics";
+import { Header } from "@/components/layout/header";
+import { StatCard } from "@/components/cards/stat-card";
+import { RankingCard } from "@/components/cards/ranking-card";
+import { CostPieChart } from "@/components/charts/cost-pie-chart";
+import { TimelineChart } from "@/components/charts/timeline-chart";
+import { ActivityHeatmap } from "@/components/charts/activity-heatmap";
+import { ExportButton } from "@/components/export-button";
+import { FilterBar } from "@/components/filters/filter-bar";
+import { ChartCard } from "@/components/ui/chart-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { formatTokens, formatCost, formatDuration } from "@/lib/format";
+import { getModelColor, getModelDisplayName } from "@/lib/config";
+import { parseFilterParams, type PageProps } from "@/lib/types/filters";
+import { CHART_COLORS } from "@/lib/chart-utils";
+import {
+  Activity,
+  Clock,
+  DollarSign,
+  Hash,
+  Flame,
+  CalendarDays,
+  Zap,
+  TrendingUp,
+} from "lucide-react";
 
-export default function Home() {
+export default async function OverviewPage({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const filters = parseFilterParams(params);
+
+  const [overview, timeline, heatmap, burnRate, filterOptions] = await Promise.all([
+    fetchOverview(filters),
+    fetchTimeline(filters, "daily"),
+    fetchHeatmap(filters),
+    fetchBurnRate(filters),
+    fetchFilterOptions(),
+  ]);
+
+  const { projects, models: availableModels } = filterOptions;
+
+  const modelPieData = overview.topModels.map((m) => ({
+    name: getModelDisplayName(m.model),
+    value: m.cost,
+    color: getModelColor(m.model),
+  }));
+
+  const topProjectItems = overview.topProjects.map((p) => ({
+    name: p.name,
+    value: p.sessions,
+    formattedValue: `${p.sessions} sessions`,
+  }));
+
+  const toCountItems = (items: Array<{ name: string; count: number }>) =>
+    items.map(({ name, count }) => ({
+      name,
+      value: count,
+      formattedValue: count.toLocaleString(),
+    }));
+
+  const topToolItems = toCountItems(overview.topTools);
+  const topMcpToolItems = toCountItems(overview.topMcpTools);
+  const topSkillItems = toCountItems(overview.topSkills);
+
+  if (overview.totalSessions === 0) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <Header
+            title="Overview"
+            description="Your Claude Code usage at a glance"
+          />
+          <ExportButton filters={filters} />
+        </div>
+        <FilterBar projects={projects} models={availableModels} />
+        <EmptyState message="No session data found. Run some Claude Code sessions to see analytics here." />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <Header
+          title="Overview"
+          description="Your Claude Code usage at a glance"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+        <ExportButton filters={filters} />
+      </div>
+      <FilterBar projects={projects} models={availableModels} />
+
+      {/* Primary stat cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard
+          title="Total Sessions"
+          value={overview.totalSessions}
+          icon={<Hash className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Total Tokens"
+          value={formatTokens(overview.totalTokens)}
+          icon={<Activity className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Total Cost"
+          value={formatCost(overview.totalCost)}
+          icon={<DollarSign className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Active Time"
+          value={formatDuration(overview.totalActiveDurationMs)}
+          icon={<Clock className="h-4 w-4" />}
+        />
+      </div>
+
+      {/* Burn rate stat cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <StatCard
+          title="Burn Rate"
+          value={`${formatCost(burnRate.hourlyRate)}/hr`}
+          description={`${formatCost(burnRate.dailyRate)}/day average`}
+          icon={<Flame className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Today's Cost"
+          value={formatCost(burnRate.todayCost)}
+          description={`${burnRate.todaySessions} session${burnRate.todaySessions !== 1 ? "s" : ""} today · This week: ${formatCost(burnRate.weekCost)}`}
+          icon={<CalendarDays className="h-4 w-4" />}
+        />
+      </div>
+
+      {/* Cache efficiency + coding streak */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <StatCard
+          title="Cache Efficiency"
+          value={`${overview.cacheEfficiency.toFixed(1)}%`}
+          description={`~${formatCost(overview.estimatedCacheSavings)} estimated savings`}
+          icon={<Zap className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Coding Streak"
+          value={overview.currentStreak === 0 ? "No active streak" : `${overview.currentStreak} day${overview.currentStreak !== 1 ? "s" : ""}`}
+          description={overview.currentStreak > 0 ? "consecutive days with sessions" : "Start a session today to begin your streak"}
+          icon={<TrendingUp className="h-4 w-4" />}
+        />
+      </div>
+
+      {/* Per-session averages */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <StatCard
+          title="Tokens / Session"
+          value={formatTokens(overview.tokensPerSession)}
+          description="average tokens per session"
+          icon={<Activity className="h-4 w-4" />}
+        />
+        <StatCard
+          title="Cost / Session"
+          value={formatCost(overview.costPerSession)}
+          description="average cost per session"
+          icon={<DollarSign className="h-4 w-4" />}
+        />
+      </div>
+
+      {/* Charts row */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <ChartCard title="Model Cost Breakdown">
+          <CostPieChart data={modelPieData} height={280} />
+        </ChartCard>
+
+        <ChartCard title="Daily Sessions">
+          <TimelineChart
+            data={timeline}
+            dataKey="sessions"
+            color={CHART_COLORS.primary}
+            height={280}
+          />
+        </ChartCard>
+      </div>
+
+      {/* Rankings row */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <RankingCard
+          title="Top Projects"
+          items={topProjectItems}
+          maxItems={5}
+        />
+        <RankingCard
+          title="Top Tools"
+          items={topToolItems}
+          maxItems={5}
+        />
+        <RankingCard
+          title="Top MCP Tools"
+          items={topMcpToolItems}
+          maxItems={5}
+        />
+        <RankingCard
+          title="Top Skills"
+          items={topSkillItems}
+          maxItems={5}
+        />
+      </div>
+
+      {/* Activity heatmap */}
+      <ChartCard title="Activity">
+        <ActivityHeatmap data={heatmap} />
+      </ChartCard>
     </div>
   );
 }
