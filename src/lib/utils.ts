@@ -22,6 +22,20 @@ export function todayUTC(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** UTC start-of-week as a Date (midnight UTC). */
+export function utcStartOfWeek(date: Date, weekStartsOn: number): Date {
+  const diff = (date.getUTCDay() - weekStartsOn + 7) % 7;
+  const d = new Date(date.getTime());
+  d.setUTCDate(d.getUTCDate() - diff);
+  d.setUTCHours(0, 0, 0, 0);
+  return d;
+}
+
+/** Number of days in the UTC month of the given date. */
+export function utcDaysInMonth(date: Date): number {
+  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
+}
+
 /** Merge counts from a Record into a Map accumulator. */
 export function mergeCountMap(
   target: Map<string, number>,

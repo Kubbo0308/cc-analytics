@@ -1,11 +1,22 @@
 export function formatTokens(n: number): string {
+  if (!Number.isFinite(n) || n < 0) return "0";
   if (n >= 1_000_000) {
     return `${(n / 1_000_000).toFixed(1)}M`;
   }
   if (n >= 1_000) {
     return `${(n / 1_000).toFixed(1)}K`;
   }
-  return String(n);
+  return String(Math.round(n));
+}
+
+export function formatTime(isoTimestamp: string): string {
+  if (!isoTimestamp) return "-";
+  const date = new Date(isoTimestamp);
+  if (isNaN(date.getTime())) return "-";
+  return date.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 export function formatCost(n: number): string {

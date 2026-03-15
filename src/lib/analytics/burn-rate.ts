@@ -1,14 +1,16 @@
-import { startOfDay, startOfWeek, startOfMonth, getDaysInMonth } from "date-fns";
 import { SessionSummary, BurnRateData } from "../types/analytics";
 import { WEEK_STARTS_ON } from "../config";
+import { utcStartOfWeek, utcDaysInMonth } from "../utils";
 
 const MIN_ACTIVE_MS = 60_000; // 1 minute — minimum for meaningful hourly rate
 
 export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
+  // Single clock reading to avoid midnight-boundary skew between derived values
   const now = new Date();
-  const todayStart = startOfDay(now).getTime();
-  const weekStart = startOfWeek(now, { weekStartsOn: WEEK_STARTS_ON }).getTime();
-  const monthStart = startOfMonth(now).getTime();
+  const todayStr = now.toISOString().slice(0, 10);
+  const todayStart = new Date(todayStr + "T00:00:00Z").getTime();
+  const weekStart = utcStartOfWeek(now, WEEK_STARTS_ON).getTime();
+  const monthStart = new Date(todayStr.slice(0, 7) + "-01T00:00:00Z").getTime();
 
   let todayCost = 0;
   let todaySessions = 0;
@@ -22,8 +24,7 @@ export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
 
   for (const session of sessions) {
     if (!session.startTime) continue;
-    // session.startTime is always a full ISO timestamp from toISOString() — native Date is correct and faster
-    const sessionStart = new Date(session.startTime).getTime();
+    const sessionStart = Date.parse(session.startTime);
     if (isNaN(sessionStart)) continue;
 
     // Guard against negative or non-finite activeDurationMs — skip both cost and time for consistency
@@ -57,7 +58,7 @@ export function calculateBurnRate(sessions: SessionSummary[]): BurnRateData {
 
   // projectedMonthlyCost: extrapolate current month's spending to end of month
   const daysElapsed = Math.max(1, (now.getTime() - monthStart) / (1000 * 60 * 60 * 24));
-  const daysInMonth = getDaysInMonth(now);
+  const daysInMonth = utcDaysInMonth(now);
   const projectedMonthlyCost = (monthCost / daysElapsed) * daysInMonth;
 
   return {
