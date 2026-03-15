@@ -389,13 +389,20 @@ export async function parseSession(
   );
   const subagents = rawSubagents.filter((s): s is NonNullable<typeof s> => s !== null);
 
-  // Accumulate subagent tokens and costs into session totals
+  // Accumulate subagent tokens, costs, and MCP tools into session totals
   for (const subagent of subagents) {
     estimatedCost += subagent.tokenUsage.estimatedCost;
     totalInputTokens += subagent.tokenUsage.inputTokens;
     totalOutputTokens += subagent.tokenUsage.outputTokens;
     totalCacheCreationTokens += subagent.tokenUsage.cacheCreationTokens;
     totalCacheReadTokens += subagent.tokenUsage.cacheReadTokens;
+
+    // Merge MCP tool usage from subagents into the session's mcpTools
+    for (const [toolName, count] of Object.entries(subagent.toolsUsed)) {
+      if (toolName.startsWith("mcp__")) {
+        mcpTools[toolName] = (mcpTools[toolName] ?? 0) + count;
+      }
+    }
   }
 
   // Derive ISO strings and wall-clock duration from numeric accumulators (Fix 3)

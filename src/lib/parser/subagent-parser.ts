@@ -99,14 +99,26 @@ export async function parseSubagent(
           continue;
 
         const contentItem = item as Record<string, unknown>;
-        if (contentItem["type"] !== "tool_use") continue;
 
-        const toolName =
-          typeof contentItem["name"] === "string"
-            ? contentItem["name"]
-            : "unknown";
-
-        toolsUsed[toolName] = (toolsUsed[toolName] ?? 0) + 1;
+        if (contentItem["type"] === "tool_use") {
+          const toolName =
+            typeof contentItem["name"] === "string"
+              ? contentItem["name"]
+              : "unknown";
+          toolsUsed[toolName] = (toolsUsed[toolName] ?? 0) + 1;
+        } else if (contentItem["type"] === "text") {
+          // Extract MCP tool calls embedded as XML in text content
+          // Pattern: <invoke name="mcp__server__tool">
+          const text = contentItem["text"];
+          if (typeof text === "string" && text.includes("mcp__")) {
+            const mcpPattern = /invoke\s+name="(mcp__[\w]+)"/g;
+            let match: RegExpExecArray | null;
+            while ((match = mcpPattern.exec(text)) !== null) {
+              const mcpName = match[1];
+              toolsUsed[mcpName] = (toolsUsed[mcpName] ?? 0) + 1;
+            }
+          }
+        }
       }
     }
   } catch (err) {
