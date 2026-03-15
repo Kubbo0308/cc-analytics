@@ -3,7 +3,7 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
-import { readFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import burnRateRoute from './routes/burn-rate.js'
 import errorsRoute from './routes/errors.js'
 import exportRoute from './routes/export.js'
@@ -14,6 +14,9 @@ import sessionsRoute from './routes/sessions.js'
 import timelineRoute from './routes/timeline.js'
 import toolsBreakdownRoute from './routes/tools-breakdown.js'
 import type { ApiError } from './types.js'
+
+// Cache index.html at startup — the file never changes in production
+const indexHtml = readFileSync('./public/index.html', 'utf-8')
 
 const app = new Hono()
 
@@ -46,16 +49,15 @@ app.route('/api/tools-breakdown', toolsBreakdownRoute)
 
 app.get('/health', (c) => c.json({ status: 'ok' }))
 
-// ── SPA static files ────────────────────────────────────────────────────────
+// ── SPA static files (must remain last — catch-all fallback) ────────────────
 
-app.use('/assets/*', serveStatic({ root: './public' }))
-app.use('/favicon.svg', serveStatic({ path: './public/favicon.svg' }))
-app.use('/icons.svg', serveStatic({ path: './public/icons.svg' }))
+app.use('*', serveStatic({ root: './public' }))
 
-// SPA fallback: serve index.html for all non-API routes (client-side routing)
-app.get('*', async (c) => {
-  const html = await readFile('./public/index.html', 'utf-8')
-  return c.html(html)
+app.get('*', (c) => {
+  if (c.req.path.startsWith('/api/')) {
+    return c.json({ error: `Route not found: ${c.req.path}` } satisfies ApiError, 404)
+  }
+  return c.html(indexHtml)
 })
 
 // ── Global error handler ───────────────────────────────────────────────────
