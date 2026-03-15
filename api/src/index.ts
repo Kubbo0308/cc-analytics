@@ -1,7 +1,9 @@
 import { serve } from '@hono/node-server'
+import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
+import { readFile } from 'node:fs/promises'
 import burnRateRoute from './routes/burn-rate.js'
 import errorsRoute from './routes/errors.js'
 import exportRoute from './routes/export.js'
@@ -28,7 +30,7 @@ app.use(
   }),
 )
 
-// ── Routes ─────────────────────────────────────────────────────────────────
+// ── API Routes ──────────────────────────────────────────────────────────────
 
 app.route('/api/overview', overviewRoute)
 app.route('/api/sessions', sessionsRoute)
@@ -44,6 +46,18 @@ app.route('/api/tools-breakdown', toolsBreakdownRoute)
 
 app.get('/health', (c) => c.json({ status: 'ok' }))
 
+// ── SPA static files ────────────────────────────────────────────────────────
+
+app.use('/assets/*', serveStatic({ root: './public' }))
+app.use('/favicon.svg', serveStatic({ path: './public/favicon.svg' }))
+app.use('/icons.svg', serveStatic({ path: './public/icons.svg' }))
+
+// SPA fallback: serve index.html for all non-API routes (client-side routing)
+app.get('*', async (c) => {
+  const html = await readFile('./public/index.html', 'utf-8')
+  return c.html(html)
+})
+
 // ── Global error handler ───────────────────────────────────────────────────
 
 app.onError((err, c) => {
@@ -53,11 +67,6 @@ app.onError((err, c) => {
     details: process.env.NODE_ENV !== 'production' ? err.message : undefined,
   }
   return c.json(body, 500)
-})
-
-app.notFound((c) => {
-  const body: ApiError = { error: `Route not found: ${c.req.path}` }
-  return c.json(body, 404)
 })
 
 // ── Start server ───────────────────────────────────────────────────────────

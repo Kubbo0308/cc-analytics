@@ -1,13 +1,26 @@
-# ── Build stage ────────────────────────────────────────────────────────────
-FROM node:22-alpine AS builder
+# ── SPA build stage ─────────────────────────────────────────────────────────
+FROM node:22-alpine AS spa-builder
+
+WORKDIR /spa
+
+COPY spa/package.json spa/package-lock.json* ./
+RUN npm ci
+
+COPY spa/tsconfig.json spa/tsconfig.app.json spa/tsconfig.node.json ./
+COPY spa/vite.config.ts spa/index.html ./
+COPY spa/src/ ./src/
+RUN npm run build
+
+# ── API build stage ────────────────────────────────────────────────────────
+FROM node:22-alpine AS api-builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
+COPY api/package.json api/package-lock.json* ./
 RUN npm ci
 
-COPY tsconfig.json ./
-COPY src/ ./src/
+COPY api/tsconfig.json ./
+COPY api/src/ ./src/
 RUN npm run build
 
 # ── Production stage ────────────────────────────────────────────────────────
@@ -19,10 +32,11 @@ WORKDIR /app
 RUN addgroup --system --gid 1001 nodejs \
  && adduser  --system --uid 1001 hono
 
-COPY package.json package-lock.json* ./
+COPY api/package.json api/package-lock.json* ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY --from=builder /app/dist ./dist
+COPY --from=api-builder /app/dist ./dist
+COPY --from=spa-builder /spa/dist ./public
 
 USER hono
 
