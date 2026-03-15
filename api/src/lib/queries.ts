@@ -242,3 +242,68 @@ export function errorsTotalQuery(filter: DateRangeFilter) {
   `
   return { query, params }
 }
+
+// ── Models Detail ───────────────────────────────────────────────────────────
+
+export function modelsDetailQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      m.model,
+      COUNT(DISTINCT session_id)            AS session_count,
+      SUM(m.input_tokens)                   AS total_input_tokens,
+      SUM(m.output_tokens)                  AS total_output_tokens,
+      SUM(m.cache_read_tokens)              AS total_cache_read_tokens,
+      SUM(m.cache_creation_tokens)          AS total_cache_creation_tokens,
+      SUM(m.call_count)                     AS total_call_count,
+      SUM(m.estimated_cost)                 AS total_cost
+    FROM \`${TABLE}\`, UNNEST(models) AS m
+    ${where}
+    GROUP BY m.model
+    ORDER BY total_cost DESC
+  `
+  return { query, params }
+}
+
+// ── Tools Breakdown ─────────────────────────────────────────────────────────
+
+function namedCountQuery(filter: DateRangeFilter, column: string) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      t.name                                AS name,
+      SUM(t.count)                          AS count
+    FROM \`${TABLE}\`, UNNEST(${column}) AS t
+    ${where}
+    GROUP BY t.name
+    ORDER BY count DESC
+  `
+  return { query, params }
+}
+
+export function toolsBreakdownQuery(filter: DateRangeFilter) {
+  return namedCountQuery(filter, 'tools')
+}
+
+export function mcpToolsBreakdownQuery(filter: DateRangeFilter) {
+  return namedCountQuery(filter, 'mcp_tools')
+}
+
+export function skillsBreakdownQuery(filter: DateRangeFilter) {
+  return namedCountQuery(filter, 'skills')
+}
+
+export function subagentsBreakdownQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      sa.agent_type                         AS agent_type,
+      COUNT(*)                              AS count,
+      SUM(sa.estimated_cost)                AS total_cost
+    FROM \`${TABLE}\`, UNNEST(subagents) AS sa
+    ${where}
+    GROUP BY sa.agent_type
+    ORDER BY count DESC
+  `
+  return { query, params }
+}

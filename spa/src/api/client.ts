@@ -191,3 +191,60 @@ export function fetchBurnRate(filter?: DateRangeFilter): Promise<BurnRateRespons
 export function fetchErrors(filter?: DateRangeFilter): Promise<ErrorsResponse> {
   return apiFetch<ErrorsResponse>('/api/errors', filterToParams(filter))
 }
+
+// ── Models ─────────────────────────────────────────────────────────────────
+
+export interface ModelDetail {
+  model: string
+  sessionCount: number
+  totalInputTokens: number
+  totalOutputTokens: number
+  totalCacheReadTokens: number
+  totalCacheCreationTokens: number
+  totalCallCount: number
+  totalCost: number
+}
+
+export interface ModelsResponse {
+  models: ModelDetail[]
+}
+
+export function fetchModels(filter?: DateRangeFilter): Promise<ModelsResponse> {
+  return apiFetch<ModelsResponse>('/api/models', filterToParams(filter))
+}
+
+// ── Tools breakdown ────────────────────────────────────────────────────────
+
+export interface ToolUsageEntry {
+  name: string
+  count: number
+}
+
+export interface SubagentUsageEntry {
+  agentType: string
+  count: number
+  totalCost: number
+}
+
+export interface ToolsBreakdownResponse {
+  tools: ToolUsageEntry[]
+  mcpTools: ToolUsageEntry[]
+  skills: ToolUsageEntry[]
+  subagents: SubagentUsageEntry[]
+}
+
+export function fetchToolsBreakdown(filter?: DateRangeFilter): Promise<ToolsBreakdownResponse> {
+  return apiFetch<ToolsBreakdownResponse>('/api/tools-breakdown', filterToParams(filter))
+}
+
+// ── Heatmap ────────────────────────────────────────────────────────────────
+
+export interface HeatmapEntry {
+  date: string
+  count: number
+  cost: number
+}
+
+export function fetchHeatmap(): Promise<HeatmapEntry[]> {
+  return apiFetch<HeatmapEntry[]>('/api/heatmap')
+}

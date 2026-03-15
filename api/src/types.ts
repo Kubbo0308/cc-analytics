@@ -110,6 +110,43 @@ export interface ErrorsResponse {
   errors: ErrorEntry[]
 }
 
+// ── Models ─────────────────────────────────────────────────────────────────
+
+export interface ModelDetail {
+  model: string
+  sessionCount: number
+  totalInputTokens: number
+  totalOutputTokens: number
+  totalCacheReadTokens: number
+  totalCacheCreationTokens: number
+  totalCallCount: number
+  totalCost: number
+}
+
+export interface ModelsResponse {
+  models: ModelDetail[]
+}
+
+// ── Tools Breakdown ────────────────────────────────────────────────────────
+
+export interface ToolUsageEntry {
+  name: string
+  count: number
+}
+
+export interface SubagentUsageEntry {
+  agentType: string
+  count: number
+  totalCost: number
+}
+
+export interface ToolsBreakdownResponse {
+  tools: ToolUsageEntry[]
+  mcpTools: ToolUsageEntry[]
+  skills: ToolUsageEntry[]
+  subagents: SubagentUsageEntry[]
+}
+
 // ── API error wrapper ──────────────────────────────────────────────────────
 
 export interface ApiError {

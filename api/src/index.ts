@@ -6,9 +6,11 @@ import burnRateRoute from './routes/burn-rate.js'
 import errorsRoute from './routes/errors.js'
 import exportRoute from './routes/export.js'
 import heatmapRoute from './routes/heatmap.js'
+import modelsRoute from './routes/models.js'
 import overviewRoute from './routes/overview.js'
 import sessionsRoute from './routes/sessions.js'
 import timelineRoute from './routes/timeline.js'
+import toolsBreakdownRoute from './routes/tools-breakdown.js'
 import type { ApiError } from './types.js'
 
 const app = new Hono()
@@ -35,6 +37,8 @@ app.route('/api/heatmap', heatmapRoute)
 app.route('/api/burn-rate', burnRateRoute)
 app.route('/api/errors', errorsRoute)
 app.route('/api/export', exportRoute)
+app.route('/api/models', modelsRoute)
+app.route('/api/tools-breakdown', toolsBreakdownRoute)
 
 // ── Health check ───────────────────────────────────────────────────────────
 
