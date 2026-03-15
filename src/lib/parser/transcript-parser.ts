@@ -45,6 +45,68 @@ function createEmptySummary(manifest: SessionManifest): SessionSummary {
   };
 }
 
+/**
+ * Extract tool_use items from a content array and accumulate counts.
+ * Shared between assistant records and progress (agent_progress) records.
+ */
+function countToolUses(
+  content: unknown[],
+  tools: Record<string, number>,
+  skills: Record<string, number>,
+  mcpTools: Record<string, number>,
+  subagentCallMap: Record<string, { description: string; count: number }>,
+  toolUseIdToName: Map<string, string>,
+): void {
+  for (const item of content) {
+    if (item === null || typeof item !== "object" || Array.isArray(item))
+      continue;
+
+    const contentItem = item as Record<string, unknown>;
+    if (contentItem["type"] !== "tool_use") continue;
+
+    const toolName =
+      typeof contentItem["name"] === "string"
+        ? contentItem["name"]
+        : "unknown";
+
+    const toolUseId =
+      typeof contentItem["id"] === "string" ? contentItem["id"] : "";
+    if (toolUseId) {
+      toolUseIdToName.set(toolUseId, toolName);
+    }
+
+    const input =
+      contentItem["input"] !== null &&
+      typeof contentItem["input"] === "object" &&
+      !Array.isArray(contentItem["input"])
+        ? (contentItem["input"] as Record<string, unknown>)
+        : {};
+
+    if (toolName === "Skill") {
+      const skillName =
+        typeof input["skill"] === "string" ? input["skill"] : "unknown";
+      skills[skillName] = (skills[skillName] ?? 0) + 1;
+    } else if (toolName === "Agent") {
+      const subagentType =
+        typeof input["subagent_type"] === "string"
+          ? input["subagent_type"]
+          : "unknown";
+      const agentDescription =
+        typeof input["description"] === "string" ? input["description"] : "";
+      const existing = subagentCallMap[subagentType] ?? {
+        description: agentDescription,
+        count: 0,
+      };
+      existing.count += 1;
+      subagentCallMap[subagentType] = existing;
+    } else if (toolName.startsWith("mcp__")) {
+      mcpTools[toolName] = (mcpTools[toolName] ?? 0) + 1;
+    } else {
+      tools[toolName] = (tools[toolName] ?? 0) + 1;
+    }
+  }
+}
+
 export async function parseSession(
   manifest: SessionManifest
 ): Promise<SessionSummary | null> {
@@ -196,6 +258,32 @@ export async function parseSession(
         continue;
       }
 
+      // ── Extract tool_use items from progress records (subagent activity) ──
+      if (recordType === "progress") {
+        const progressData = record["data"];
+        if (
+          progressData !== null &&
+          typeof progressData === "object" &&
+          !Array.isArray(progressData)
+        ) {
+          const pd = progressData as Record<string, unknown>;
+          if (pd["type"] === "agent_progress") {
+            // Structure: data.message.message.content[]
+            const outerMsg = pd["message"];
+            if (outerMsg !== null && typeof outerMsg === "object" && !Array.isArray(outerMsg)) {
+              const innerMsg = (outerMsg as Record<string, unknown>)["message"];
+              if (innerMsg !== null && typeof innerMsg === "object" && !Array.isArray(innerMsg)) {
+                const progressContent = (innerMsg as Record<string, unknown>)["content"];
+                if (Array.isArray(progressContent)) {
+                  countToolUses(progressContent, tools, skills, mcpTools, subagentCallMap, toolUseIdToName);
+                }
+              }
+            }
+          }
+        }
+        continue;
+      }
+
       if (recordType !== "assistant") continue;
 
       // Compute response latency for this assistant turn
@@ -243,55 +331,7 @@ export async function parseSession(
       const content = msg["content"];
       if (!Array.isArray(content)) continue;
 
-      for (const item of content) {
-        if (item === null || typeof item !== "object" || Array.isArray(item))
-          continue;
-
-        const contentItem = item as Record<string, unknown>;
-        if (contentItem["type"] !== "tool_use") continue;
-
-        const toolName =
-          typeof contentItem["name"] === "string"
-            ? contentItem["name"]
-            : "unknown";
-
-        // Record tool_use_id -> tool name mapping for error tracking
-        const toolUseId =
-          typeof contentItem["id"] === "string" ? contentItem["id"] : "";
-        if (toolUseId) {
-          toolUseIdToName.set(toolUseId, toolName);
-        }
-
-        const input =
-          contentItem["input"] !== null &&
-          typeof contentItem["input"] === "object" &&
-          !Array.isArray(contentItem["input"])
-            ? (contentItem["input"] as Record<string, unknown>)
-            : {};
-
-        if (toolName === "Skill") {
-          const skillName =
-            typeof input["skill"] === "string" ? input["skill"] : "unknown";
-          skills[skillName] = (skills[skillName] ?? 0) + 1;
-        } else if (toolName === "Agent") {
-          const subagentType =
-            typeof input["subagent_type"] === "string"
-              ? input["subagent_type"]
-              : "unknown";
-          const agentDescription =
-            typeof input["description"] === "string" ? input["description"] : "";
-          const existing = subagentCallMap[subagentType] ?? {
-            description: agentDescription,
-            count: 0,
-          };
-          existing.count += 1;
-          subagentCallMap[subagentType] = existing;
-        } else if (toolName.startsWith("mcp__")) {
-          mcpTools[toolName] = (mcpTools[toolName] ?? 0) + 1;
-        } else {
-          tools[toolName] = (tools[toolName] ?? 0) + 1;
-        }
-      }
+      countToolUses(content, tools, skills, mcpTools, subagentCallMap, toolUseIdToName);
     }
   } catch (err) {
     // Filesystem errors (file gone between scan and parse) → return null to exclude from aggregates

@@ -5,7 +5,7 @@ WORKDIR /spa
 
 COPY spa/package.json spa/package-lock.json* ./
 COPY spa/.npmrc* ./
-RUN npm ci --legacy-peer-deps && npm install react-is --legacy-peer-deps
+RUN npm ci --legacy-peer-deps
 
 COPY spa/tsconfig.json spa/tsconfig.app.json spa/tsconfig.node.json ./
 COPY spa/vite.config.ts spa/index.html ./
