@@ -1,0 +1,90 @@
+[
+  { "name": "session_id",               "type": "STRING",    "mode": "REQUIRED", "description": "Unique session identifier" },
+  { "name": "project_path",             "type": "STRING",    "mode": "REQUIRED", "description": "Encoded project path from Claude Code" },
+  { "name": "project_name",             "type": "STRING",    "mode": "REQUIRED", "description": "Display name derived from project path" },
+  { "name": "git_branch",               "type": "STRING",    "mode": "NULLABLE", "description": "Git branch active during session" },
+  { "name": "start_time",               "type": "TIMESTAMP", "mode": "REQUIRED", "description": "Session start time (UTC)" },
+  { "name": "end_time",                 "type": "TIMESTAMP", "mode": "NULLABLE", "description": "Session end time (UTC)" },
+  { "name": "duration_ms",              "type": "INT64",     "mode": "REQUIRED", "description": "Total wall-clock duration in milliseconds" },
+  { "name": "active_duration_ms",       "type": "INT64",     "mode": "REQUIRED", "description": "Active (non-idle) duration in milliseconds" },
+  { "name": "avg_response_latency_ms",  "type": "FLOAT64",   "mode": "NULLABLE", "description": "Average response latency in milliseconds" },
+  { "name": "version",                  "type": "STRING",    "mode": "NULLABLE", "description": "Claude Code version" },
+  { "name": "total_input_tokens",       "type": "INT64",     "mode": "REQUIRED" },
+  { "name": "total_output_tokens",      "type": "INT64",     "mode": "REQUIRED" },
+  { "name": "total_cache_creation_tokens", "type": "INT64",  "mode": "REQUIRED" },
+  { "name": "total_cache_read_tokens",  "type": "INT64",     "mode": "REQUIRED" },
+  { "name": "estimated_cost",           "type": "FLOAT64",   "mode": "REQUIRED", "description": "Estimated cost in USD" },
+  { "name": "turn_count",               "type": "INT64",     "mode": "REQUIRED" },
+  { "name": "user_message_count",       "type": "INT64",     "mode": "REQUIRED" },
+  {
+    "name": "models",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "Per-model token usage breakdown",
+    "fields": [
+      { "name": "model",                  "type": "STRING",  "mode": "REQUIRED" },
+      { "name": "input_tokens",           "type": "INT64",   "mode": "REQUIRED" },
+      { "name": "output_tokens",          "type": "INT64",   "mode": "REQUIRED" },
+      { "name": "cache_creation_tokens",  "type": "INT64",   "mode": "REQUIRED" },
+      { "name": "cache_read_tokens",      "type": "INT64",   "mode": "REQUIRED" },
+      { "name": "call_count",             "type": "INT64",   "mode": "REQUIRED" },
+      { "name": "estimated_cost",         "type": "FLOAT64", "mode": "REQUIRED" }
+    ]
+  },
+  {
+    "name": "tools",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "Built-in tool usage counts",
+    "fields": [
+      { "name": "name",  "type": "STRING", "mode": "REQUIRED" },
+      { "name": "count", "type": "INT64",  "mode": "REQUIRED" }
+    ]
+  },
+  {
+    "name": "mcp_tools",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "MCP tool usage counts",
+    "fields": [
+      { "name": "name",  "type": "STRING", "mode": "REQUIRED" },
+      { "name": "count", "type": "INT64",  "mode": "REQUIRED" }
+    ]
+  },
+  {
+    "name": "skills",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "Skill usage counts",
+    "fields": [
+      { "name": "name",  "type": "STRING", "mode": "REQUIRED" },
+      { "name": "count", "type": "INT64",  "mode": "REQUIRED" }
+    ]
+  },
+  {
+    "name": "subagents",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "Subagent usage details",
+    "fields": [
+      { "name": "agent_id",    "type": "STRING",  "mode": "REQUIRED" },
+      { "name": "agent_type",  "type": "STRING",  "mode": "REQUIRED" },
+      { "name": "description", "type": "STRING",  "mode": "NULLABLE" },
+      { "name": "model",       "type": "STRING",  "mode": "NULLABLE" },
+      { "name": "estimated_cost", "type": "FLOAT64", "mode": "REQUIRED" }
+    ]
+  },
+  {
+    "name": "errors",
+    "type": "RECORD",
+    "mode": "REPEATED",
+    "description": "Error patterns detected in session",
+    "fields": [
+      { "name": "type",      "type": "STRING", "mode": "REQUIRED" },
+      { "name": "tool_name", "type": "STRING", "mode": "NULLABLE" },
+      { "name": "count",     "type": "INT64",  "mode": "REQUIRED" },
+      { "name": "message",   "type": "STRING", "mode": "NULLABLE" }
+    ]
+  },
+  { "name": "synced_at", "type": "TIMESTAMP", "mode": "REQUIRED", "description": "When this record was synced to BigQuery" }
+]

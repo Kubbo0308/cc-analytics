@@ -1,0 +1,8 @@
+# Copy this file to terraform.tfvars and fill in your values
+project_id         = "cc-analytics-XXXXX"
+billing_account_id = "XXXXXX-XXXXXX-XXXXXX"
+region             = "us-central1"
+budget_amount      = 2
+
+# Set after first Docker push:
+# api_image = "us-central1-docker.pkg.dev/cc-analytics-XXXXX/cc-analytics-api/api:latest"
