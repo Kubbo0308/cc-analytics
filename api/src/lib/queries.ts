@@ -1,0 +1,244 @@
+import type { DateRangeFilter, Granularity } from '../types.js'
+import { TABLE } from './bigquery.js'
+
+// ── Query param builders ───────────────────────────────────────────────────
+
+/**
+ * Builds a reusable WHERE clause from common filters.
+ * Column names match infra/bigquery/sessions_schema.json exactly.
+ */
+export function buildWhereClause(filter: DateRangeFilter): {
+  where: string
+  params: Record<string, unknown>
+} {
+  const conditions: string[] = []
+  const params: Record<string, unknown> = {}
+
+  if (filter.dateFrom) {
+    conditions.push('start_time >= @dateFrom')
+    params.dateFrom = filter.dateFrom
+  }
+  if (filter.dateTo) {
+    conditions.push('start_time <= @dateTo')
+    params.dateTo = filter.dateTo
+  }
+  if (filter.project) {
+    conditions.push('project_name = @project')
+    params.project = filter.project
+  }
+  if (filter.model) {
+    conditions.push('EXISTS (SELECT 1 FROM UNNEST(models) m WHERE m.model = @model)')
+    params.model = filter.model
+  }
+
+  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
+  return { where, params }
+}
+
+// ── Overview ───────────────────────────────────────────────────────────────
+
+export function overviewQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      COUNT(*)                                    AS total_sessions,
+      COALESCE(SUM(total_input_tokens), 0)
+        + COALESCE(SUM(total_output_tokens), 0)   AS total_tokens,
+      COALESCE(SUM(estimated_cost), 0)            AS total_cost
+    FROM \`${TABLE}\`
+    ${where}
+  `
+  return { query, params }
+}
+
+export function topProjectsQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      project_name                            AS name,
+      COUNT(*)                                AS count,
+      COALESCE(SUM(estimated_cost), 0)        AS total_cost
+    FROM \`${TABLE}\`
+    ${where}
+    GROUP BY project_name
+    ORDER BY count DESC
+    LIMIT 10
+  `
+  return { query, params }
+}
+
+export function topModelsQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      m.model                                 AS name,
+      COUNT(*)                                AS count,
+      COALESCE(SUM(m.estimated_cost), 0)      AS total_cost
+    FROM \`${TABLE}\`, UNNEST(models) AS m
+    ${where}
+    GROUP BY m.model
+    ORDER BY count DESC
+    LIMIT 10
+  `
+  return { query, params }
+}
+
+export function topToolsQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      t.name                                  AS name,
+      SUM(t.count)                            AS count
+    FROM \`${TABLE}\`, UNNEST(tools) AS t
+    ${where}
+    GROUP BY t.name
+    ORDER BY count DESC
+    LIMIT 10
+  `
+  return { query, params }
+}
+
+// ── Sessions ───────────────────────────────────────────────────────────────
+
+export function sessionsCountQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT COUNT(*) AS total
+    FROM \`${TABLE}\`
+    ${where}
+  `
+  return { query, params }
+}
+
+export function sessionsListQuery(
+  filter: DateRangeFilter,
+  offset: number,
+  limit: number,
+) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    SELECT
+      session_id,
+      project_name,
+      git_branch,
+      start_time,
+      end_time,
+      duration_ms,
+      active_duration_ms,
+      COALESCE(total_input_tokens, 0)            AS total_input_tokens,
+      COALESCE(total_output_tokens, 0)           AS total_output_tokens,
+      COALESCE(total_input_tokens, 0)
+        + COALESCE(total_output_tokens, 0)       AS total_tokens,
+      COALESCE(estimated_cost, 0)                AS estimated_cost,
+      turn_count,
+      user_message_count,
+      models,
+      version
+    FROM \`${TABLE}\`
+    ${where}
+    ORDER BY start_time DESC
+    LIMIT @limit
+    OFFSET @offset
+  `
+  return {
+    query,
+    params: { ...params, limit, offset },
+  }
+}
+
+// ── Timeline ───────────────────────────────────────────────────────────────
+
+const GRANULARITY_TRUNC: Record<Granularity, string> = {
+  daily: 'DAY',
+  weekly: 'WEEK',
+  monthly: 'MONTH',
+}
+
+export function timelineQuery(
+  filter: DateRangeFilter,
+  granularity: Granularity,
+) {
+  const { where, params } = buildWhereClause(filter)
+  const trunc = GRANULARITY_TRUNC[granularity]
+  const query = `
+    SELECT
+      CAST(DATE_TRUNC(DATE(start_time), ${trunc}) AS STRING) AS date,
+      COUNT(*)                                               AS sessions,
+      COALESCE(SUM(total_input_tokens), 0)
+        + COALESCE(SUM(total_output_tokens), 0)              AS tokens,
+      COALESCE(SUM(estimated_cost), 0)                       AS cost
+    FROM \`${TABLE}\`
+    ${where}
+    GROUP BY date
+    ORDER BY date ASC
+  `
+  return { query, params }
+}
+
+// ── Heatmap ────────────────────────────────────────────────────────────────
+
+export function heatmapQuery() {
+  const query = `
+    SELECT
+      CAST(DATE(start_time) AS STRING) AS date,
+      COUNT(*)                          AS count,
+      COALESCE(SUM(estimated_cost), 0)  AS cost
+    FROM \`${TABLE}\`
+    WHERE start_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 365 DAY)
+    GROUP BY date
+    ORDER BY date ASC
+  `
+  return { query, params: {} }
+}
+
+// ── Burn Rate ──────────────────────────────────────────────────────────────
+
+export function burnRateQuery() {
+  const query = `
+    SELECT
+      CAST(DATE(start_time) AS STRING) AS date,
+      COALESCE(SUM(estimated_cost), 0) AS cost
+    FROM \`${TABLE}\`
+    WHERE start_time >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)
+    GROUP BY date
+    ORDER BY date ASC
+  `
+  return { query, params: {} }
+}
+
+// ── Errors ─────────────────────────────────────────────────────────────────
+
+export function errorsQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const baseCondition = 'ARRAY_LENGTH(errors) > 0'
+  const fullWhere = where
+    ? `${where} AND ${baseCondition}`
+    : `WHERE ${baseCondition}`
+  const query = `
+    SELECT
+      e.type                            AS error_type,
+      SUM(e.count)                      AS count,
+      CAST(MAX(start_time) AS STRING)   AS last_seen,
+      project_name
+    FROM \`${TABLE}\`, UNNEST(errors) AS e
+    ${fullWhere}
+    GROUP BY e.type, project_name
+    ORDER BY count DESC
+    LIMIT 100
+  `
+  return { query, params }
+}
+
+export function errorsTotalQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const baseCondition = 'ARRAY_LENGTH(errors) > 0'
+  const fullWhere = where
+    ? `${where} AND ${baseCondition}`
+    : `WHERE ${baseCondition}`
+  const query = `
+    SELECT COUNT(*) AS total
+    FROM \`${TABLE}\`
+    ${fullWhere}
+  `
+  return { query, params }
+}

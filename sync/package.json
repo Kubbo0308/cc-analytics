@@ -1,0 +1,19 @@
+{
+  "name": "@cc-analytics/sync",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CLI tool to sync Claude Code session data to BigQuery",
+  "scripts": {
+    "sync": "npx tsx src/cli.ts sync",
+    "sync:full": "npx tsx src/cli.ts sync --full",
+    "sync:dry-run": "npx tsx src/cli.ts sync --dry-run"
+  },
+  "dependencies": {
+    "@google-cloud/bigquery": "^7.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}
