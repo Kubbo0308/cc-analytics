@@ -28,7 +28,7 @@ const COMMON_PARENTS = new Set([
 
 function deriveProjectName(dirName: string): string {
   // The directory name is the full path with / replaced by -
-  // e.g., "-Users-takesupasankyu-development-koeura"
+  // e.g., "-Users-username-development-myproject"
   // Strip leading dash and show last 2-3 segments for a reasonable display name
   const raw = dirName.startsWith("-") ? dirName.substring(1) : dirName;
   const segments = raw.split("-");
