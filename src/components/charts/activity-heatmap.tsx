@@ -23,10 +23,50 @@ const DAY_LABELS: Array<{ label: string; row: number }> = [
   { label: "Fri", row: 5 },
 ];
 
+const TOOLTIP_HEIGHT = 80;
+const TOOLTIP_WIDTH = 160;
+
 interface TooltipState {
   cell: HeatmapCell;
   x: number;
   y: number;
+  containerWidth: number;
+}
+
+function HeatmapTooltip({ tooltip, cellSize }: { tooltip: TooltipState; cellSize: number }) {
+  const showAbove = tooltip.y >= TOOLTIP_HEIGHT + 8;
+  const topPos = showAbove
+    ? tooltip.y - TOOLTIP_HEIGHT - 8
+    : tooltip.y + cellSize + 8;
+
+  const halfWidth = TOOLTIP_WIDTH / 2;
+  const clampedLeft = Math.max(
+    0,
+    Math.min(tooltip.x - halfWidth, tooltip.containerWidth - TOOLTIP_WIDTH)
+  );
+
+  return (
+    <div
+      className="absolute z-50 pointer-events-none px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 shadow-lg text-xs whitespace-nowrap"
+      style={{
+        left: clampedLeft,
+        top: topPos,
+        width: TOOLTIP_WIDTH,
+      }}
+    >
+      <div className="text-zinc-300 font-medium mb-1">
+        {formatDate(tooltip.cell.date)}
+      </div>
+      <div className="text-zinc-400">
+        {tooltip.cell.sessions === 0
+          ? "No sessions"
+          : `${tooltip.cell.sessions} session${tooltip.cell.sessions !== 1 ? "s" : ""}`}
+      </div>
+      <div className="text-zinc-400">
+        {formatCost(tooltip.cell.cost)}
+      </div>
+    </div>
+  );
 }
 
 export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
@@ -63,13 +103,18 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
 
   function handleMouseEnter(cell: HeatmapCell, e: React.MouseEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
-    const containerRect = e.currentTarget.closest("[data-heatmap]")?.getBoundingClientRect();
+    const container = e.currentTarget.closest("[data-heatmap]");
+    const containerRect = container?.getBoundingClientRect();
     if (!containerRect) return;
+
+    const cellCenterX = rect.left - containerRect.left + CELL_SIZE / 2;
+    const cellTopY = rect.top - containerRect.top;
 
     setTooltip({
       cell,
-      x: rect.left - containerRect.left + CELL_SIZE / 2,
-      y: rect.top - containerRect.top,
+      x: cellCenterX,
+      y: cellTopY,
+      containerWidth: containerRect.width,
     });
   }
 
@@ -154,28 +199,7 @@ export function ActivityHeatmap({ data }: ActivityHeatmapProps) {
           </div>
 
           {/* Tooltip */}
-          {tooltip && (
-            <div
-              className="absolute z-50 pointer-events-none px-3 py-2 rounded-lg border border-zinc-700 bg-zinc-900 shadow-lg text-xs whitespace-nowrap"
-              style={{
-                left: tooltip.x,
-                top: tooltip.y - 72,
-                transform: "translateX(-50%)",
-              }}
-            >
-              <div className="text-zinc-300 font-medium mb-1">
-                {formatDate(tooltip.cell.date)}
-              </div>
-              <div className="text-zinc-400">
-                {tooltip.cell.sessions === 0
-                  ? "No sessions"
-                  : `${tooltip.cell.sessions} session${tooltip.cell.sessions !== 1 ? "s" : ""}`}
-              </div>
-              <div className="text-zinc-400">
-                {formatCost(tooltip.cell.cost)}
-              </div>
-            </div>
-          )}
+          {tooltip && <HeatmapTooltip tooltip={tooltip} cellSize={CELL_SIZE} />}
         </div>
       </div>
 

@@ -367,6 +367,12 @@ export async function getBurnRate(filters?: FilterOptions): Promise<BurnRateData
   return calculateBurnRate(sessions);
 }
 
+/** Cheap session count from manifests only (no full reparse). */
+export async function getSessionCount(): Promise<number> {
+  const manifests = await getCachedManifests();
+  return manifests.length;
+}
+
 /** Derive filter options from manifests + cached sessions (no full reparse) */
 export async function getFilterOptions(): Promise<{
   projects: string[];

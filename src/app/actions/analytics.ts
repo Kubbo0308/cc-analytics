@@ -8,6 +8,7 @@ import {
   getHeatmap,
   getBurnRate,
   getFilterOptions,
+  getSessionCount,
 } from "@/lib/analytics/aggregator";
 import {
   DashboardOverview,
@@ -53,4 +54,9 @@ export async function fetchFilterOptions(): Promise<{
   models: string[];
 }> {
   return getFilterOptions();
+}
+
+/** Cheap session count from manifests (no full transcript parsing) */
+export async function fetchSessionCount(): Promise<number> {
+  return getSessionCount();
 }

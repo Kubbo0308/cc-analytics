@@ -17,32 +17,45 @@ import {
   Tag,
   Menu,
   X,
+  List,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/", label: "Overview", icon: LayoutDashboard },
-  { href: "/models", label: "Models", icon: Cpu },
-  { href: "/skills", label: "Skills", icon: Brain },
-  { href: "/subagents", label: "Subagents", icon: BarChart3 },
-  { href: "/tools", label: "Tools", icon: Hammer },
-  { href: "/errors", label: "Errors", icon: AlertTriangle },
-  { href: "/workspaces", label: "Workspaces", icon: FolderOpen },
-  { href: "/branches", label: "Branches", icon: GitBranch },
-  { href: "/versions", label: "Versions", icon: Tag },
-  { href: "/timeline", label: "Timeline", icon: Clock },
+  { href: "/", label: "Overview", icon: LayoutDashboard, badgeKey: null },
+  { href: "/sessions", label: "Sessions", icon: List, badgeKey: "sessionCount" as const },
+  { href: "/models", label: "Models", icon: Cpu, badgeKey: null },
+  { href: "/skills", label: "Skills", icon: Brain, badgeKey: null },
+  { href: "/subagents", label: "Subagents", icon: BarChart3, badgeKey: null },
+  { href: "/tools", label: "Tools", icon: Hammer, badgeKey: null },
+  { href: "/errors", label: "Errors", icon: AlertTriangle, badgeKey: null },
+  { href: "/workspaces", label: "Workspaces", icon: FolderOpen, badgeKey: null },
+  { href: "/branches", label: "Branches", icon: GitBranch, badgeKey: null },
+  { href: "/versions", label: "Versions", icon: Tag, badgeKey: null },
+  { href: "/timeline", label: "Timeline", icon: Clock, badgeKey: null },
 ];
 
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+type BadgeCounts = {
+  sessionCount?: number;
+};
+
+function NavLinks({
+  onNavigate,
+  badges,
+}: {
+  onNavigate?: () => void;
+  badges: BadgeCounts;
+}) {
   const pathname = usePathname();
 
   return (
     <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-0.5">
-      {navItems.map(({ href, label, icon: Icon }) => {
+      {navItems.map(({ href, label, icon: Icon, badgeKey }) => {
         const isActive =
           href === "/"
             ? pathname === "/"
             : pathname === href || pathname.startsWith(`${href}/`);
+        const badgeValue = badgeKey ? badges[badgeKey] : undefined;
         return (
           <Link
             key={href}
@@ -56,7 +69,12 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             )}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {label}
+            <span className="flex-1">{label}</span>
+            {badgeValue !== undefined && badgeValue > 0 && (
+              <span className="rounded-full bg-zinc-700 px-1.5 py-0.5 text-xs text-zinc-300 tabular-nums leading-none">
+                {badgeValue > 9999 ? "9999+" : badgeValue}
+              </span>
+            )}
           </Link>
         );
       })}
@@ -64,7 +82,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ sessionCount }: BadgeCounts) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const closeMobile = useCallback(() => setMobileOpen(false), []);
 
@@ -128,7 +146,7 @@ export function Sidebar() {
             <X className="h-4 w-4" />
           </button>
         </div>
-        <NavLinks onNavigate={closeMobile} />
+        <NavLinks onNavigate={closeMobile} badges={{ sessionCount }} />
       </aside>
 
       {/* Desktop sidebar — always visible on sm+ */}
@@ -137,7 +155,7 @@ export function Sidebar() {
         aria-label="Main navigation"
       >
         {logoArea}
-        <NavLinks />
+        <NavLinks badges={{ sessionCount }} />
       </aside>
     </>
   );
