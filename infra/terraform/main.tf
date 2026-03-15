@@ -10,8 +10,10 @@ terraform {
 }
 
 provider "google" {
-  project = var.project_id
-  region  = var.region
+  project                     = var.project_id
+  region                      = var.region
+  user_project_override       = true
+  billing_project             = var.project_id
 }
 
 # ---------------------------------------------------------------------------
@@ -241,13 +243,15 @@ resource "google_billing_budget" "budget" {
   display_name    = "CC Analytics Monthly Budget"
 
   budget_filter {
-    projects = ["projects/${google_project.this.number}"]
+    projects               = ["projects/${google_project.this.number}"]
+    calendar_period        = "MONTH"
   }
 
   amount {
     specified_amount {
       currency_code = "USD"
-      units         = var.budget_amount
+      units         = tostring(var.budget_amount)
+      nanos         = 0
     }
   }
 
