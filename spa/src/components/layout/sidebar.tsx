@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   Cpu,
   Hammer,
-  Clock,
   LayoutDashboard,
   Activity,
   Menu,
@@ -14,12 +13,11 @@ import {
 import { cn } from '@/lib/utils'
 
 const navItems = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard },
+  { to: '/', label: 'Team Overview', icon: LayoutDashboard },
   { to: '/sessions', label: 'Sessions', icon: List },
   { to: '/models', label: 'Models', icon: Cpu },
   { to: '/tools', label: 'Tools', icon: Hammer },
   { to: '/errors', label: 'Errors', icon: AlertTriangle },
-  { to: '/timeline', label: 'Timeline', icon: Clock },
 ] as const
 
 interface NavLinksProps {
@@ -34,7 +32,7 @@ function NavLinks({ onNavigate }: NavLinksProps) {
       {navItems.map(({ to, label, icon: Icon }) => {
         const isActive =
           to === '/'
-            ? location.pathname === '/'
+            ? location.pathname === '/' || location.pathname.startsWith('/users/')
             : location.pathname === to || location.pathname.startsWith(`${to}/`)
         return (
           <NavLink

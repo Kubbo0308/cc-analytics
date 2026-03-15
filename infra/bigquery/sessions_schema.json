@@ -1,5 +1,6 @@
 [
   { "name": "session_id",               "type": "STRING",    "mode": "REQUIRED", "description": "Unique session identifier" },
+  { "name": "user_name",               "type": "STRING",    "mode": "NULLABLE", "description": "User who ran the session (from CC_USER_NAME or OS username)" },
   { "name": "project_path",             "type": "STRING",    "mode": "REQUIRED", "description": "Encoded project path from Claude Code" },
   { "name": "project_name",             "type": "STRING",    "mode": "REQUIRED", "description": "Display name derived from project path" },
   { "name": "git_branch",               "type": "STRING",    "mode": "NULLABLE", "description": "Git branch active during session" },

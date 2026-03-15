@@ -30,6 +30,10 @@ export function buildWhereClause(filter: DateRangeFilter): {
     conditions.push('EXISTS (SELECT 1 FROM UNNEST(models) m WHERE m.model = @model)')
     params.model = filter.model
   }
+  if (filter.user) {
+    conditions.push('user_name = @user')
+    params.user = filter.user
+  }
 
   const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : ''
   return { where, params }
@@ -304,6 +308,50 @@ export function subagentsBreakdownQuery(filter: DateRangeFilter) {
     ${where}
     GROUP BY sa.agent_type
     ORDER BY count DESC
+  `
+  return { query, params }
+}
+
+// ── Users ──────────────────────────────────────────────────────────────────
+
+export function usersQuery(filter: DateRangeFilter) {
+  const { where, params } = buildWhereClause(filter)
+  const query = `
+    WITH base AS (
+      SELECT *, COALESCE(user_name, 'unknown') AS uname
+      FROM \`${TABLE}\`
+      ${where}
+    ),
+    user_stats AS (
+      SELECT
+        uname,
+        COUNT(*)                                    AS total_sessions,
+        COALESCE(SUM(total_input_tokens), 0)
+          + COALESCE(SUM(total_output_tokens), 0)   AS total_tokens,
+        COALESCE(SUM(estimated_cost), 0)            AS total_cost,
+        CAST(MAX(start_time) AS STRING)             AS last_active_at
+      FROM base
+      GROUP BY uname
+    ),
+    user_top_project AS (
+      SELECT
+        uname,
+        project_name,
+        ROW_NUMBER() OVER (PARTITION BY uname ORDER BY COUNT(*) DESC) AS rn
+      FROM base
+      GROUP BY uname, project_name
+    )
+    SELECT
+      s.uname                                       AS user_name,
+      s.total_sessions,
+      s.total_tokens,
+      s.total_cost,
+      s.last_active_at,
+      p.project_name                                AS top_project
+    FROM user_stats s
+    LEFT JOIN user_top_project p
+      ON s.uname = p.uname AND p.rn = 1
+    ORDER BY s.total_cost DESC
   `
   return { query, params }
 }

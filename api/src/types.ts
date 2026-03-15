@@ -5,6 +5,7 @@ export interface DateRangeFilter {
   dateTo?: string
   project?: string
   model?: string
+  user?: string
 }
 
 // ── Overview ───────────────────────────────────────────────────────────────
@@ -145,6 +146,21 @@ export interface ToolsBreakdownResponse {
   mcpTools: ToolUsageEntry[]
   skills: ToolUsageEntry[]
   subagents: SubagentUsageEntry[]
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────
+
+export interface UserSummary {
+  userName: string
+  totalSessions: number
+  totalTokens: number
+  totalCost: number
+  lastActiveAt: string
+  topProject: string | null
+}
+
+export interface UsersResponse {
+  users: UserSummary[]
 }
 
 // ── API error wrapper ──────────────────────────────────────────────────────

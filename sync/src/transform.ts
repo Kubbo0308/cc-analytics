@@ -32,6 +32,7 @@ export interface BigQueryErrorRow {
 
 export interface BigQuerySessionRow {
   session_id: string;
+  user_name: string;
   project_path: string;
   project_name: string;
   git_branch: string | null;
@@ -98,10 +99,12 @@ function nullIfEmpty(value: string): string | null {
 
 export function transformSession(
   session: SessionSummary,
-  syncedAt: string
+  syncedAt: string,
+  userName: string,
 ): BigQuerySessionRow {
   return {
     session_id: session.sessionId,
+    user_name: userName,
     project_path: session.projectPath,
     project_name: session.projectName,
     git_branch: nullIfEmpty(session.gitBranch),

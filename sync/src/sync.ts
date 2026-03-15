@@ -104,6 +104,7 @@ async function loadRowsToBigQuery(
 
 export async function runSync(options: SyncOptions): Promise<SyncResult> {
   const result: SyncResult = { total: 0, skipped: 0, synced: 0, errors: 0 };
+  const userName = process.env.CC_USER_NAME || os.userInfo().username;
 
   console.log("Scanning local sessions...");
   const manifests = await scanSessions();
@@ -167,7 +168,7 @@ export async function runSync(options: SyncOptions): Promise<SyncResult> {
         result.errors += 1;
         continue;
       }
-      rows.push(transformSession(session, syncedAt));
+      rows.push(transformSession(session, syncedAt, userName));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.warn(`  Error parsing ${manifest.sessionId}: ${message}`);

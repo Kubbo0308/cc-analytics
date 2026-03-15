@@ -5,6 +5,7 @@ export interface DateRangeFilter {
   dateTo?: string
   project?: string
   model?: string
+  user?: string
 }
 
 export interface TopEntry {
@@ -130,6 +131,7 @@ function filterToParams(filter?: DateRangeFilter): Record<string, string | undef
     dateTo: filter.dateTo,
     project: filter.project,
     model: filter.model,
+    user: filter.user,
   }
 }
 
@@ -247,4 +249,23 @@ export interface HeatmapEntry {
 
 export function fetchHeatmap(): Promise<HeatmapEntry[]> {
   return apiFetch<HeatmapEntry[]>('/api/heatmap')
+}
+
+// ── Users ─────────────────────────────────────────────────────────────────
+
+export interface UserSummary {
+  userName: string
+  totalSessions: number
+  totalTokens: number
+  totalCost: number
+  lastActiveAt: string
+  topProject: string | null
+}
+
+export interface UsersResponse {
+  users: UserSummary[]
+}
+
+export function fetchUsers(filter?: DateRangeFilter): Promise<UsersResponse> {
+  return apiFetch<UsersResponse>('/api/users', filterToParams(filter))
 }

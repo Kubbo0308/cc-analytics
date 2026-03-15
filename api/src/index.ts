@@ -13,6 +13,7 @@ import overviewRoute from './routes/overview.js'
 import sessionsRoute from './routes/sessions.js'
 import timelineRoute from './routes/timeline.js'
 import toolsBreakdownRoute from './routes/tools-breakdown.js'
+import usersRoute from './routes/users.js'
 import type { ApiError } from './types.js'
 
 // Cache index.html at startup — the file never changes in production
@@ -44,6 +45,7 @@ app.route('/api/errors', errorsRoute)
 app.route('/api/export', exportRoute)
 app.route('/api/models', modelsRoute)
 app.route('/api/tools-breakdown', toolsBreakdownRoute)
+app.route('/api/users', usersRoute)
 
 // ── Health check ───────────────────────────────────────────────────────────
 

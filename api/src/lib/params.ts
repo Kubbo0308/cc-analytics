@@ -8,6 +8,7 @@ export function extractDateRangeFilter(c: Context): DateRangeFilter {
     dateTo: c.req.query('dateTo'),
     project: c.req.query('project'),
     model: c.req.query('model'),
+    user: c.req.query('user'),
   }
 }
 
