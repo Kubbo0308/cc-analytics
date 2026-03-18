@@ -6,6 +6,8 @@ import { SessionsPage } from './pages/sessions'
 import { ModelsPage } from './pages/models'
 import { ToolsPage } from './pages/tools'
 import { ErrorsPage } from './pages/errors'
+import { RankingsPage } from './pages/rankings'
+import { PluginsPage } from './pages/plugins'
 import { NotFoundPage } from './pages/not-found'
 
 export const router = createBrowserRouter([
@@ -15,10 +17,12 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <OverviewPage /> },
       { path: 'users/:userName', element: <UserDetailPage /> },
+      { path: 'rankings', element: <RankingsPage /> },
       { path: 'sessions', element: <SessionsPage /> },
       { path: 'models', element: <ModelsPage /> },
       { path: 'tools', element: <ToolsPage /> },
       { path: 'errors', element: <ErrorsPage /> },
+      { path: 'plugins', element: <PluginsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

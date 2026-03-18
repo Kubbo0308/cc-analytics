@@ -1,8 +1,7 @@
 import { Hono } from 'hono'
 import { runQuery } from '../lib/bigquery.js'
-import { extractDateRangeFilter } from '../lib/params.js'
+import { extractDateRangeFilter, toIsoString } from '../lib/params.js'
 import { usersQuery } from '../lib/queries.js'
-import { toIsoString } from '../lib/params.js'
 import type { UserSummary, UsersResponse } from '../types.js'
 
 const app = new Hono()

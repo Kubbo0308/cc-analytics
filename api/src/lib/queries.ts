@@ -318,7 +318,13 @@ export function usersQuery(filter: DateRangeFilter) {
   const { where, params } = buildWhereClause(filter)
   const query = `
     WITH base AS (
-      SELECT *, COALESCE(user_name, 'unknown') AS uname
+      SELECT
+        COALESCE(user_name, 'unknown') AS uname,
+        project_name,
+        total_input_tokens,
+        total_output_tokens,
+        estimated_cost,
+        start_time
       FROM \`${TABLE}\`
       ${where}
     ),

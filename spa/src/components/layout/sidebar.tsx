@@ -9,15 +9,19 @@ import {
   Menu,
   X,
   List,
+  Trophy,
+  Package,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const navItems = [
   { to: '/', label: 'Team Overview', icon: LayoutDashboard },
+  { to: '/rankings', label: 'Rankings', icon: Trophy },
   { to: '/sessions', label: 'Sessions', icon: List },
   { to: '/models', label: 'Models', icon: Cpu },
   { to: '/tools', label: 'Tools', icon: Hammer },
   { to: '/errors', label: 'Errors', icon: AlertTriangle },
+  { to: '/plugins', label: 'Plugins', icon: Package },
 ] as const
 
 interface NavLinksProps {

@@ -1,0 +1,28 @@
+{
+  "name": "transcript-sync",
+  "version": "1.0.0",
+  "description": "Sync Claude Code transcript data to BigQuery via JSONL parsing",
+  "author": "cc-analytics",
+  "main": "src/index.js",
+  "type": "data-collector",
+  "cron": "*/30 * * * *",
+  "requiredEnv": ["GCP_PROJECT_ID"],
+  "config": {
+    "dataset": {
+      "type": "string",
+      "description": "BigQuery dataset name",
+      "default": "cc_analytics",
+      "required": false
+    },
+    "userName": {
+      "type": "string",
+      "description": "User name to tag sessions with",
+      "required": false
+    },
+    "projectFilter": {
+      "type": "string",
+      "description": "Only sync projects matching this pattern",
+      "required": false
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "cc-analytics-cli",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "cc-analytics": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@google-cloud/bigquery": "^7.0.0",
+    "commander": "^13.0.0",
+    "cron": "^3.1.0",
+    "glob": "^11.0.0",
+    "ora": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "tsx": "^4.0.0",
+    "typescript": "^5"
+  }
+}

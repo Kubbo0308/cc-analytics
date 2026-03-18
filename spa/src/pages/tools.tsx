@@ -115,8 +115,8 @@ interface SubagentSectionProps {
 }
 
 function SubagentSection({ entries }: SubagentSectionProps) {
-  const topEntries = [...entries]
-    .sort((a, b) => b.count - a.count)
+  const sorted = [...entries].sort((a, b) => b.count - a.count)
+  const topEntries = sorted
     .slice(0, TOP_N)
     .map((e) => ({ name: e.agentType, count: e.count }))
 
@@ -162,10 +162,7 @@ function SubagentSection({ entries }: SubagentSectionProps) {
           </div>
 
           <div className="divide-y divide-zinc-800 border-t border-zinc-800">
-            {entries
-              .slice()
-              .sort((a, b) => b.count - a.count)
-              .map((entry) => (
+            {sorted.map((entry) => (
                 <div
                   key={entry.agentType}
                   className="flex items-center justify-between px-4 py-2.5"
@@ -205,21 +202,19 @@ export function ToolsPage() {
         }
       })
 
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [])
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-xl font-semibold text-zinc-100">Tools</h1>
-        <p className="mt-1 text-sm text-zinc-500">Usage breakdown across tools, MCP tools, skills, and subagents</p>
+        <p className="mt-1 text-sm text-zinc-500">Skills, MCP tools, and subagent usage breakdown</p>
       </div>
 
       {state.status === 'loading' && (
         <div className="space-y-4">
-          {[...Array(4)].map((_, i) => (
+          {[...Array(3)].map((_, i) => (
             <div key={i} className="h-48 rounded-lg border border-zinc-800 bg-zinc-900 animate-pulse" />
           ))}
         </div>
@@ -234,22 +229,16 @@ export function ToolsPage() {
       {state.status === 'success' && (
         <div className="space-y-6">
           <ToolSection
-            title="Built-in Tools"
-            entries={state.data.tools}
-            barColor="#3b82f6"
-            emptyMessage="No built-in tool usage recorded."
+            title="Skills"
+            entries={state.data.skills}
+            barColor="#f59e0b"
+            emptyMessage="No skill usage recorded."
           />
           <ToolSection
             title="MCP Tools"
             entries={state.data.mcpTools}
             barColor="#22c55e"
             emptyMessage="No MCP tool usage recorded."
-          />
-          <ToolSection
-            title="Skills"
-            entries={state.data.skills}
-            barColor="#f59e0b"
-            emptyMessage="No skill usage recorded."
           />
           <SubagentSection entries={state.data.subagents} />
         </div>

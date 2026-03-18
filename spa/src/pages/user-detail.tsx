@@ -25,13 +25,13 @@ import {
   type ToolsBreakdownResponse,
 } from '@/api/client'
 import { formatTokens, formatCost } from '@/lib/format'
+import { chartColor } from '@/lib/chart'
 
 type LoadState =
   | { status: 'loading' }
   | { status: 'success'; data: OverviewStats; timeline: TimelinePoint[]; toolsData: ToolsBreakdownResponse }
   | { status: 'error'; message: string }
 
-const COLORS = ['#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#ef4444', '#06b6d4', '#f97316', '#84cc16']
 
 interface MiniTooltipProps {
   active?: boolean
@@ -165,7 +165,7 @@ export function UserDetailPage() {
   const topTools = [...toolsData.tools].sort((a, b) => b.count - a.count).slice(0, 8)
   const topSubagents = [...toolsData.subagents].sort((a, b) => b.count - a.count).slice(0, 8)
 
-  const pieData = topProjects.map((p, i) => ({ ...p, fill: COLORS[i % COLORS.length] }))
+  const pieData = topProjects.map((p, i) => ({ ...p, fill: chartColor(i) }))
 
   return (
     <div className="space-y-6">
@@ -284,7 +284,7 @@ export function UserDetailPage() {
                     strokeWidth={0}
                   >
                     {pieData.map((entry, i) => (
-                      <Cell key={entry.name} fill={COLORS[i % COLORS.length]} />
+                      <Cell key={entry.name} fill={chartColor(i)} />
                     ))}
                   </Pie>
                   <Tooltip content={<SimpleBarTooltip formatter={formatCost} />} />

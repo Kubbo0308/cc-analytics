@@ -14,6 +14,7 @@ import sessionsRoute from './routes/sessions.js'
 import timelineRoute from './routes/timeline.js'
 import toolsBreakdownRoute from './routes/tools-breakdown.js'
 import usersRoute from './routes/users.js'
+import pluginsRoute from './routes/plugins.js'
 import type { ApiError } from './types.js'
 
 // Cache index.html at startup — the file never changes in production
@@ -29,7 +30,7 @@ app.use(
   '/api/*',
   cors({
     origin: process.env.CORS_ORIGIN ?? '*',
-    allowMethods: ['GET', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
   }),
 )
@@ -46,6 +47,7 @@ app.route('/api/export', exportRoute)
 app.route('/api/models', modelsRoute)
 app.route('/api/tools-breakdown', toolsBreakdownRoute)
 app.route('/api/users', usersRoute)
+app.route('/api/plugins', pluginsRoute)
 
 // ── Health check ───────────────────────────────────────────────────────────
 
