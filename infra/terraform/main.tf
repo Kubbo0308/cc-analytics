@@ -207,9 +207,10 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
 # ---------------------------------------------------------------------------
 
 resource "google_storage_bucket" "spa" {
-  name     = "${var.project_id}-spa"
-  project  = google_project.this.project_id
-  location = "US"
+  name          = "${var.project_id}-spa"
+  project       = google_project.this.project_id
+  location      = "US"
+  force_destroy = false
 
   uniform_bucket_level_access = true
 
