@@ -162,13 +162,13 @@ export function PluginsPage() {
           Install plugins from GitHub to extend cc-analytics with new data collectors and analyzers.
         </p>
         <div className="rounded-md bg-zinc-950 p-4 font-mono text-xs text-zinc-300 space-y-2">
-          <p className="text-zinc-500"># Install the transcript sync plugin from GitHub</p>
+          <p className="text-zinc-500"># 1. Initial setup — configure GCP credentials &amp; create BigQuery table</p>
+          <p><span className="text-green-400">$</span> cc-analytics setup</p>
+          <p className="text-zinc-500 mt-3"># 2. Install the transcript sync plugin from GitHub</p>
           <p><span className="text-green-400">$</span> cc-analytics plugin add owner/cc-analytics-plugin-transcript-sync</p>
-          <p className="text-zinc-500 mt-3"># List installed plugins</p>
-          <p><span className="text-green-400">$</span> cc-analytics plugin list</p>
-          <p className="text-zinc-500 mt-3"># Start cron scheduler (auto-sync every 30 min)</p>
+          <p className="text-zinc-500 mt-3"># 3. Start cron scheduler (auto-sync every 30 min)</p>
           <p><span className="text-green-400">$</span> cc-analytics cron start</p>
-          <p className="text-zinc-500 mt-3"># Manual sync</p>
+          <p className="text-zinc-500 mt-3"># Or run a one-time manual sync</p>
           <p><span className="text-green-400">$</span> cc-analytics sync run</p>
         </div>
       </section>
@@ -270,10 +270,11 @@ export function PluginsPage() {
       {/* How it works */}
       <section className="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
         <h2 className="mb-4 text-sm font-semibold text-zinc-200">How Plugin Distribution Works</h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <Step number={1} title="Create a Plugin" description="Create a GitHub repo with a plugin.json manifest and an entry point that exports a run() function." />
-          <Step number={2} title="Install via CLI" description="Run 'cc-analytics plugin add owner/repo' to clone, validate, and register the plugin." />
-          <Step number={3} title="Auto-Sync with Cron" description="Plugins with cron schedules auto-run on a timer, sending transcript data to BigQuery." />
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Step number={1} title="Run Setup" description="'cc-analytics setup' configures GCP auth, creates the BigQuery dataset and sessions table." />
+          <Step number={2} title="Install Plugin" description="'cc-analytics plugin add owner/repo' clones from GitHub, validates manifest, and auto-checks BigQuery access." />
+          <Step number={3} title="Create a Plugin" description="Create a GitHub repo with plugin.json manifest and an entry point that exports a run() function." />
+          <Step number={4} title="Auto-Sync" description="Plugins with cron schedules auto-run on a timer. Start with 'cc-analytics cron start'." />
         </div>
       </section>
     </div>
